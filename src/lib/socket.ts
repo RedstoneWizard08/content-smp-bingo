@@ -10,6 +10,9 @@ export const board = writable<BingoBoard | undefined>(undefined);
 export const errorStore = writable<string | undefined>(undefined);
 export const user = writable<string>("unset");
 
+const ERROR_DURATION = 5000;
+let errorTimeout: number | undefined;
+
 export const sendSocketData = (data: SentMessage) => {
     get(socket)?.send(JSON.stringify(data));
 };
@@ -65,6 +68,8 @@ export const initClient = (pageUrl: URL) => {
             case "Error":
                 console.log("[Bingo Socket] Got an error!");
                 errorStore.set(data.data);
+                if (errorTimeout) clearTimeout(errorTimeout);
+                errorTimeout = setTimeout(() => errorStore.set(undefined), ERROR_DURATION) as any;
                 break;
             case "Board":
                 console.log("[Bingo Socket] Got the board!");

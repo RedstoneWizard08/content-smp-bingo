@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { clampString } from "$lib";
+    import { clampString, counts, unique } from "$lib";
     import {
         boards,
         errorStore,
@@ -117,6 +117,9 @@
             viewing = user;
         };
     };
+
+    const allScores = $derived(unique(Object.values($scores).map((v) => v[1])));
+    const scoreCounts = $derived(counts(Object.values($scores).map((v) => v[1])));
 </script>
 
 <svelte:head>
@@ -202,6 +205,8 @@
 {#if $errorStore}
     <div
         class="fixed m-4 flex flex-row items-center justify-between rounded-md bg-red-700 p-4 font-ubuntu"
+        in:fly={{ y: 20 }}
+        out:fly={{ y: 20 }}
     >
         <p>Error: {$errorStore}</p>
         <button
@@ -229,8 +234,19 @@
     </div>
 {/if}
 
+<div
+    class="fixed bottom-0 z-20 flex w-full flex-col items-center justify-between bg-stone-800 p-2 font-ubuntu text-sm md:flex-row"
+>
+    <p>Website made with love by RedstoneWizard08</p>
+    <p>
+        Cards contributed by <a href="https://ko-fi.com/doctor4t" class="text-blue-400 underline"
+            >Big Rats</a
+        >
+    </p>
+</div>
+
 <div class="flex h-full w-full flex-col lg:grid lg:grid-cols-[75%_25%]">
-    <div class="jutsify-center flex flex-col items-center">
+    <div class="jutsify-center flex flex-col items-center md:pb-14">
         <div class="mb-4 mt-8 flex flex-col items-center justify-center font-ubuntu">
             <p class="text-3xl">Content SMP Bingo</p>
 
@@ -270,7 +286,7 @@
     </div>
 
     <div
-        class="mt-8 flex h-full flex-col items-center justify-start space-y-2 bg-stone-800 p-4 py-8 md:overflow-y-scroll lg:fixed lg:left-3/4 lg:mt-0 lg:w-1/4"
+        class="mt-8 flex h-full flex-col items-center justify-start space-y-2 bg-stone-800 p-4 py-8 pb-20 md:overflow-y-scroll lg:fixed lg:left-3/4 lg:mt-0 lg:w-1/4"
     >
         <p class="mb-4 font-ubuntu text-xl">Leaderboard</p>
 
@@ -287,7 +303,12 @@
                 class="flex w-full flex-row items-center justify-between rounded-md bg-slate-700 p-4 font-ubuntu"
             >
                 <p class="flex flex-row items-center justify-start text-amber-500">
-                    <span class="mr-2 text-amber-300">#{i + 1}</span>
+                    <span class="mr-2 text-amber-300">
+                        {#if scoreCounts[score] > 1}
+                            (Tie)
+                        {/if}
+                        #{allScores.indexOf(score) + 1}</span
+                    >
                     {clampString(user2, 20)}
                     {#if i == 0 && score > 0}
                         <svg
