@@ -29,7 +29,7 @@ impl AppState {
     }
 
     pub fn save(&self, file_path: Option<PathBuf>) -> Result<()> {
-        let file_path = file_path.unwrap_or(current_dir()?.join("bingo_state.bin"));
+        let file_path = file_path.unwrap_or(current_dir()?.join("data/data.pot"));
 
         if let Some(parent) = file_path.parent() {
             if !parent.exists() {

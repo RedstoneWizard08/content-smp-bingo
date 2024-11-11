@@ -24,3 +24,5 @@ build
 # State
 *.bin
 /data.json
+*.pot
+dev-data

@@ -73,6 +73,7 @@ fn avail_cards_map() -> Vec<CardData> {
         "Mouthpiece :(",
         "Oceana fully disbands",
         "It was all there from the start",
+        "Modding session silliness",
     ];
 
     let mut data = Vec::new();

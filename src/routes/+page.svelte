@@ -289,7 +289,7 @@
                 <p class="flex flex-row items-center justify-start text-amber-500">
                     <span class="mr-2 text-amber-300">#{i + 1}</span>
                     {clampString(user2, 20)}
-                    {#if i == 0}
+                    {#if i == 0 && score > 0}
                         <svg
                             width="25px"
                             height="25px"
