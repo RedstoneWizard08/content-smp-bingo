@@ -37,9 +37,7 @@ COPY --from=node /usr/local/bin/node /usr/local/bin/node
 WORKDIR /usr/src/app
 COPY Cargo.toml /usr/src/app/
 COPY Cargo.lock /usr/src/app/
-COPY server/build.rs /usr/src/app/server/
 COPY server/Cargo.toml /usr/src/app/server/
-COPY package-dummy.json /usr/src/app/package.json
 
 RUN cargo build --release
 
@@ -47,6 +45,7 @@ COPY . /usr/src/app/
 
 RUN bun install && \
     bun svelte-kit sync && \
+    bun run build && \
     cargo build --release
 
 FROM scratch

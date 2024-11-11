@@ -42,12 +42,3 @@ tracing = "0.1.40"
 tracing-subscriber = { version = "0.3.18", features = ["env-filter", "registry"] }
 uuid = { version = "1.11.0", features = ["serde", "v4"] }
 zip = "2.2.0"
-
-[build-dependencies]
-anyhow = "1.0.93"
-indicatif = "0.17.8"
-reqwest = { version = "0.12.9", features = ["stream"] }
-tempfile = "3.14.0"
-tokio = { version = "1.41.1", features = ["full"] }
-tokio-stream = "0.1.16"
-zip = "2.2.0"
