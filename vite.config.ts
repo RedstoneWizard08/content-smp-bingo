@@ -5,6 +5,16 @@ import { socketIOPlugin } from "./vite/socket.io";
 export default defineConfig({
     plugins: [sveltekit(), socketIOPlugin],
 
+    build: {
+        sourcemap: true,
+    },
+
+    css: {
+        postcss: {
+            map: true,
+        },
+    },
+
     server: {
         port: 4000,
         strictPort: true,

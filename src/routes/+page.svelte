@@ -6,12 +6,14 @@
     import type { CardData } from "$lib/cards";
     import CardDisplay from "../components/CardDisplay.svelte";
     import Icon from "@iconify/svelte";
+    import { onMount } from "svelte";
 
     let changing = $state(false);
     let submitted = $state(false);
     let username = $state("");
     let error = $state(false);
     let points = $state(0);
+    let loading = $state(true);
 
     let viewing = $state<string | undefined>();
     let viewingBoard: [CardData, boolean][] = $state([]);
@@ -33,20 +35,23 @@
         viewingBoard = data;
     });
 
-    // Array(25).fill(false);
+    
+    onMount(() => {
+        const fromStorage = localStorage.getItem("username");
 
-    const fromStorage = localStorage.getItem("username");
-
-    if (fromStorage) {
-        if (fromStorage != "") {
-            submitted = true;
-            $io.emit("name", fromStorage);
-            username = fromStorage;
-            $user = fromStorage;
-        } else {
-            error = true;
+        if (fromStorage) {
+            if (fromStorage != "") {
+                submitted = true;
+                $io.emit("name", fromStorage);
+                username = fromStorage;
+                $user = fromStorage;
+            } else {
+                error = true;
+            }
         }
-    }
+
+        loading = false;
+    });
 
     const handleContinue = () => {
         if (username == "") {
@@ -101,6 +106,9 @@
         out:fly={{ y: 20 }}
         class="fixed left-0 top-0 z-10 flex h-full w-full flex-col items-center justify-center bg-slate-900 bg-opacity-50"
     >
+        {#if loading}
+        <Icon icon="tdesign:load" class="animate-spin" width="5%" />
+        {:else}
         <div
             class="flex h-3/4 w-3/4 flex-col items-center justify-center rounded-lg bg-slate-700 md:h-1/2 md:w-1/2"
         >
@@ -132,6 +140,7 @@
                 {/if}
             </div>
         </div>
+        {/if}
     </div>
 {/if}
 
