@@ -1,12 +1,20 @@
 <script lang="ts">
     import { clampString } from "$lib";
-    import { boards, cards, cardStates, errorStore, io, scores, states, user } from "$lib/socket";
+    import {
+        boards,
+        errorStore,
+        socketOpen,
+        scores,
+        user,
+        sendSocketData,
+        board,
+    } from "$lib/socket";
     import { fly } from "svelte/transition";
     import Card from "../components/Card.svelte";
-    import type { CardData } from "$lib/cards";
     import CardDisplay from "../components/CardDisplay.svelte";
     import Icon from "@iconify/svelte";
     import { onMount } from "svelte";
+    import type { CardData } from "$lib/types";
 
     let changing = $state(false);
     let submitted = $state(false);
@@ -21,28 +29,29 @@
     $effect(() => {
         if (!viewing) return;
 
-        if (!Object.keys($boards).includes(viewing) || !Object.keys($states).includes(viewing))
+        if (!Object.keys($boards).includes(viewing) || !Object.keys($scores).includes(viewing))
             return;
 
         const data: [CardData, boolean][] = [];
         const board = $boards[viewing];
-        const state = $states[viewing];
+        const state = $scores[viewing];
 
         for (let i = 0; i < board.length; i++) {
-            data.push([board[i], state[i]]);
+            data.push([board[i], state[0][i]]);
         }
 
         viewingBoard = data;
     });
 
-    
-    onMount(() => {
+    const onSocketOpen = () => {
+        if (!$socketOpen) return;
+
         const fromStorage = localStorage.getItem("username");
 
         if (fromStorage) {
             if (fromStorage != "") {
                 submitted = true;
-                $io.emit("name", fromStorage);
+                sendSocketData({ type: "Login", data: fromStorage });
                 username = fromStorage;
                 $user = fromStorage;
             } else {
@@ -51,6 +60,11 @@
         }
 
         loading = false;
+    };
+
+    onMount(() => {
+        if ($socketOpen) onSocketOpen();
+        else socketOpen.subscribe(onSocketOpen);
     });
 
     const handleContinue = () => {
@@ -64,9 +78,9 @@
         localStorage.setItem("username", username);
 
         if (changing) {
-            $io.emit("changeName", username);
+            sendSocketData({ type: "ChangeUsername", data: username });
         } else {
-            $io.emit("name", username);
+            sendSocketData({ type: "Login", data: username });
         }
     };
 
@@ -75,7 +89,16 @@
     };
 
     const handleReset = () => {
-        for (const [k, v] of Object.entries($cardStates)) v && $io.emit("toggle", k);
+        if (!$board) return;
+
+        for (let i = 0; i < $board.cards.length; i++) {
+            const card = $board.cards[i];
+            const state = $board.states[i];
+
+            if (state) {
+                sendSocketData({ type: "Toggle", data: card.id });
+            }
+        }
     };
 
     const handleChanging = () => {
@@ -100,15 +123,22 @@
     <title>Content SMP Bingo</title>
 </svelte:head>
 
+{#if loading || !$socketOpen}
+    <div
+        in:fly={{ y: 20 }}
+        out:fly={{ y: 20 }}
+        class="fixed left-0 top-0 z-20 flex h-full w-full flex-col items-center justify-center bg-slate-900 bg-opacity-50"
+    >
+        <Icon icon="tdesign:load" class="animate-spin" width="5%" />
+    </div>
+{/if}
+
 {#if !submitted || error}
     <div
         in:fly={{ y: 20 }}
         out:fly={{ y: 20 }}
         class="fixed left-0 top-0 z-10 flex h-full w-full flex-col items-center justify-center bg-slate-900 bg-opacity-50"
     >
-        {#if loading}
-        <Icon icon="tdesign:load" class="animate-spin" width="5%" />
-        {:else}
         <div
             class="flex h-3/4 w-3/4 flex-col items-center justify-center rounded-lg bg-slate-700 md:h-1/2 md:w-1/2"
         >
@@ -140,7 +170,6 @@
                 {/if}
             </div>
         </div>
-        {/if}
     </div>
 {/if}
 
@@ -162,8 +191,8 @@
             </div>
 
             <div class="grid w-full grid-cols-5 grid-rows-5 text-xs md:text-base">
-                {#each viewingBoard as [card, state]}
-                    <CardDisplay name={card.name} free={card.free ?? false} {state} />
+                {#each viewingBoard as [card, state], index}
+                    <CardDisplay name={card.name} free={index == 12} {state} />
                 {/each}
             </div>
         </div>
@@ -234,8 +263,8 @@
         </div>
 
         <div class="grid w-full grid-cols-5 grid-rows-5 text-xs md:w-[75%] md:text-base">
-            {#each $cards as card}
-                <Card {...card} />
+            {#each $board?.cards || [] as card, index}
+                <Card {...card} {index} />
             {/each}
         </div>
     </div>

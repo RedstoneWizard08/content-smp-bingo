@@ -1,8 +1,14 @@
 use anyhow::Result;
 use indicatif::{ProgressBar, ProgressStyle};
 use log::info;
+use std::{
+    env::consts::{EXE_SUFFIX, OS},
+    fs,
+    io::{Cursor, Read},
+    os::unix::fs::PermissionsExt,
+    path::PathBuf,
+};
 use tokio_stream::StreamExt;
-use std::{env::consts::{EXE_SUFFIX, OS}, fs, io::{Cursor, Read}, os::unix::fs::PermissionsExt, path::PathBuf};
 use zip::ZipArchive;
 
 use crate::util::detect_platform;

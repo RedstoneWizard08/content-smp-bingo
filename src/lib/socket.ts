@@ -1,70 +1,84 @@
-import client, { Socket } from "socket.io-client";
-import { availableCards, cardsToStateObject, getPoints, type CardData } from "./cards";
-import { writable } from "svelte/store";
+import { getPoints } from "./cards";
+import { get, writable } from "svelte/store";
+import type { BingoBoard, CardData, Message, SentMessage } from "./types";
 
-export const cardStates = writable(cardsToStateObject());
-export const io = writable<Socket>();
-export const cards = writable<CardData[]>();
+export const socket = writable<WebSocket | undefined>();
+export const socketOpen = writable<boolean>(false);
 export const scores = writable<Record<string, [boolean[], number]>>({});
 export const boards = writable<Record<string, CardData[]>>({});
-export const states = writable<Record<string, boolean[]>>({});
-export const errorStore = writable<string | undefined>();
+export const board = writable<BingoBoard | undefined>(undefined);
+export const errorStore = writable<string | undefined>(undefined);
 export const user = writable<string>("unset");
 
-export const initClient = () => {
-    const it = client();
+export const sendSocketData = (data: SentMessage) => {
+    get(socket)?.send(JSON.stringify(data));
+};
 
-    io.set(it);
+export const updateBoardsAndScores = (data: Record<string, BingoBoard>) => {
+    const scoreObj: Record<string, [boolean[], number]> = {};
+    const cardObj: Record<string, CardData[]> = {};
 
-    it.on("state", (state) => {
-        cardStates.set(state);
-        console.log(state);
+    for (const [user, board] of Object.entries(data)) {
+        const states2 = [...board.states];
+
+        states2[12] = true;
+        scoreObj[user] = [states2, getPoints(states2)];
+        cardObj[user] = board.cards;
+    }
+
+    scores.set(scoreObj);
+    boards.set(cardObj);
+};
+
+export const initClient = (pageUrl: URL) => {
+    const proto = pageUrl.protocol.startsWith("https") ? "wss" : "ws";
+
+    const port =
+        pageUrl.protocol.startsWith("https") && pageUrl.port == "80"
+            ? 443
+            : pageUrl.protocol.startsWith("https")
+              ? 443
+              : 80;
+
+    const url = `${proto}://${pageUrl.hostname}:${port}/api/v1/ws`;
+
+    console.log(`[Bingo Socket] Initiating socket connection at: ${url}`);
+
+    const it = new WebSocket(url);
+
+    socket.set(it);
+
+    it.addEventListener("open", () => {
+        console.log("[Bingo Socket] Socket connected!");
+        socketOpen.set(true);
     });
 
-    it.on("allData", (data: Record<string, boolean[]>) => {
-        states.set(data);
+    it.addEventListener("message", (ev) => {
+        const data: Message = JSON.parse(ev.data);
 
-        const obj: Record<string, [boolean[], number]> = {};
-        const entries = Object.entries(data);
-
-        for (const [k, v] of entries) {
-            obj[k] = [v, getPoints(Object.values(v))];
+        switch (data.type) {
+            case "Handshake":
+                console.log("[Bingo Socket] Handshake received!");
+                user.set(data.data);
+                sendSocketData({ type: "GetCards" });
+                break;
+            case "Error":
+                console.log("[Bingo Socket] Got an error!");
+                errorStore.set(data.data);
+                break;
+            case "Board":
+                console.log("[Bingo Socket] Got the board!");
+                board.set(data.data);
+                break;
+            case "AllData":
+                console.log("[Bingo Socket] Got all data!");
+                updateBoardsAndScores(data.data);
+                break;
         }
-
-        scores.set(obj);
     });
 
-    it.on("allShuffles", (data: Record<string, number[]>) => {
-        const all: Record<string, CardData[]> = {};
-
-        for (const [user, cards] of Object.entries(data)) {
-            const items: CardData[] = [];
-
-            for (const id of cards) {
-                items.push(availableCards.find((v) => v.id == id)!);
-            }
-
-            all[user] = items;
-        }
-
-        boards.set(all);
-    });
-
-    it.on("error", (err) => {
-        errorStore.set(err);
-    });
-
-    it.on("shuffled", (data: number[]) => {
-        const items: CardData[] = [];
-
-        for (const id of data) {
-            items.push(availableCards.find((v) => v.id == id)!);
-        }
-
-        cards.set(items);
-    });
-
-    it.on("handshake", (data) => {
-        user.set(data);
+    it.addEventListener("close", (ev) => {
+        console.log(`[Bingo Socket] Socket closed: ${ev.reason}`);
+        socketOpen.set(false);
     });
 };

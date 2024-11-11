@@ -1,28 +1,24 @@
 import { sveltekit } from "@sveltejs/kit/vite";
 import { defineConfig } from "vite";
-import { socketIOPlugin } from "./vite/socket.io";
 
 export default defineConfig({
-    plugins: [sveltekit(), socketIOPlugin],
+    plugins: [sveltekit()],
+    clearScreen: false,
 
     build: {
         sourcemap: true,
     },
 
-    css: {
-        postcss: {
-            map: true,
-        },
-    },
-
     server: {
-        port: 4000,
+        port: 4001,
         strictPort: true,
+        cors: true,
 
         hmr: {
-            port: 4000,
+            port: 4001,
             clientPort: 443,
             protocol: "wss",
+            path: "/vite-hmr",
         },
     },
 });

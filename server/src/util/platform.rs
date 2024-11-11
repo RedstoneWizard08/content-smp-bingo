@@ -1,6 +1,5 @@
-use std::env::consts::{ARCH, OS};
-
 use anyhow::{anyhow, Result};
+use std::env::consts::{ARCH, OS};
 
 pub fn detect_platform() -> Result<String> {
     let os = match OS {
@@ -21,14 +20,4 @@ pub fn detect_platform() -> Result<String> {
     }
 
     Ok(format!("{}-{}", os, arch))
-}
-
-#[cfg(debug_assertions)]
-pub fn is_release() -> bool {
-    false
-}
-
-#[cfg(not(debug_assertions))]
-pub fn is_release() -> bool {
-    true
 }

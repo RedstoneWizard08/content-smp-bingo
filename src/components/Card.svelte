@@ -1,21 +1,18 @@
 <script lang="ts">
-    import type { CardData } from "$lib/cards";
-    import { cardStates, io } from "$lib/socket";
+    import { board, sendSocketData } from "$lib/socket";
+    import type { CardData } from "$lib/types";
 
-    const { id, name, free = false, disabled = false }: CardData & { disabled?: boolean } = $props();
+    const { id, name, index }: CardData & { index: number } = $props();
 
     const handleClick = () => {
-        if (disabled) return;
-
-        $io.emit("toggle", id);
+        sendSocketData({ type: "Toggle", data: index });
     };
 </script>
 
 <button
     class="card-base"
-    class:card-active={$cardStates[id] && !free}
-    class:card-free={free}
-    disabled={disabled}
+    class:card-active={$board?.states[index] && index != 12}
+    class:card-free={index == 12}
     onclick={handleClick}
 >
     {name}

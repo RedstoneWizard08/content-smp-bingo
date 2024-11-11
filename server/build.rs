@@ -1,3 +1,5 @@
+#![allow(unused_imports)]
+
 use anyhow::{anyhow, Result};
 use indicatif::{ProgressBar, ProgressStyle};
 use std::{
@@ -38,9 +40,31 @@ pub fn detect_platform() -> Result<String> {
     Ok(format!("{}-{}", os, arch))
 }
 
+#[cfg(debug_assertions)]
+fn main() {
+    println!("cargo:rerun-if-changed=$CARGO_MANIFEST_DIR/../src");
+    println!("cargo:rerun-if-changed=$CARGO_MANIFEST_DIR/../package.json");
+    println!("cargo:rerun-if-changed=$CARGO_MANIFEST_DIR/../static");
+    println!("cargo:rerun-if-changed=$CARGO_MANIFEST_DIR/../.env");
+    println!("cargo:rerun-if-changed=$CARGO_MANIFEST_DIR/../vite.config.ts");
+    println!("cargo:rerun-if-changed=$CARGO_MANIFEST_DIR/../postcss.config.cjs");
+    println!("cargo:rerun-if-changed=$CARGO_MANIFEST_DIR/../svelte.config.js");
+    println!("cargo:rerun-if-changed=$CARGO_MANIFEST_DIR/../tailwind.config.ts");
+
+    println!("cargo::warning=Debug build, skipping project build...");
+}
+
+#[cfg(not(debug_assertions))]
 #[tokio::main]
 async fn main() -> Result<()> {
-    println!("cargo:rerun-if-changed=NULL");
+    println!("cargo:rerun-if-changed=$CARGO_MANIFEST_DIR/../src");
+    println!("cargo:rerun-if-changed=$CARGO_MANIFEST_DIR/../package.json");
+    println!("cargo:rerun-if-changed=$CARGO_MANIFEST_DIR/../static");
+    println!("cargo:rerun-if-changed=$CARGO_MANIFEST_DIR/../.env");
+    println!("cargo:rerun-if-changed=$CARGO_MANIFEST_DIR/../vite.config.ts");
+    println!("cargo:rerun-if-changed=$CARGO_MANIFEST_DIR/../postcss.config.cjs");
+    println!("cargo:rerun-if-changed=$CARGO_MANIFEST_DIR/../svelte.config.js");
+    println!("cargo:rerun-if-changed=$CARGO_MANIFEST_DIR/../tailwind.config.ts");
 
     let dir = TempDir::new()?;
     let dir_path = dir.path();

@@ -1,4 +1,3 @@
-
 #[cfg(not(feature = "shuttle"))]
 #[tokio::main]
 pub async fn main() -> anyhow::Result<()> {

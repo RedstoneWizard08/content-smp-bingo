@@ -1,7 +1,10 @@
+use crate::{
+    app::start_app,
+    logger::{from_log_level, init_logger},
+};
 use anyhow::Result;
 use clap::Parser;
 use clap_verbosity_flag::{InfoLevel, Verbosity};
-use crate::{app::start_app, logger::{from_log_level, init_logger}};
 
 #[derive(Debug, Clone, Parser)]
 #[command(version, about, long_about = None)]

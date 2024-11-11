@@ -15,7 +15,14 @@ impl AppState {
         let file_path = file_path.unwrap_or(current_dir()?.join("bingo_state.bin"));
 
         if file_path.exists() {
-            Ok(pot::from_reader(Cursor::new(fs::read(file_path)?))?)
+            match pot::from_reader(Cursor::new(fs::read(file_path)?)) {
+                Ok(it) => Ok(it),
+                Err(err) => {
+                    error!("Could not deserialize data, using default (empty) data!");
+                    error!("Error: {}", err);
+                    Ok(Self::default())
+                }
+            }
         } else {
             Ok(Self::default())
         }

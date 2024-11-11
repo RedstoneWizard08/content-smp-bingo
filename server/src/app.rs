@@ -1,9 +1,9 @@
-use std::net::{IpAddr, SocketAddr};
+use crate::{cli::Cli, glue::make_glue, routes::create_router, state::AppState};
 use anyhow::Result;
 use axum::serve;
 use jsglue::{abort::register_exit_handler, util::is_debug};
+use std::net::{IpAddr, SocketAddr};
 use tokio::{join, net::TcpListener};
-use crate::{cli::Cli, glue::make_glue, routes::create_router, state::AppState};
 
 pub async fn start_app(cli: Cli) -> Result<()> {
     info!("Starting app...");
@@ -58,13 +58,12 @@ pub async fn create_shuttle_axum() -> shuttle_axum::ShuttleAxum {
 
     info!("Creating state...");
 
-    let state = AppState::read(None)
-        .map_err(|v| Into::<shuttle_runtime::Error>::into(v))?;
+    let state = AppState::read(None).map_err(|v| Into::<shuttle_runtime::Error>::into(v))?;
 
     info!("Creating glue...");
 
     let glue = make_glue().map_err(|v| Into::<shuttle_runtime::Error>::into(v))?;
-    
+
     info!("Registering routes...");
 
     let router = create_router(state, glue.clone());
