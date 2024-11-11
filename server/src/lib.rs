@@ -3,7 +3,6 @@ extern crate tracing;
 
 pub mod app;
 pub mod board;
-pub mod bun;
 pub mod cards;
 pub mod cli;
 pub mod glue;
