@@ -19,9 +19,21 @@ jobs:
               with:
                   node-version: 22
 
-            - uses: oven-sh/setup-bun@v2
+            - name: Install Bun
+              uses: oven-sh/setup-bun@v2
               with:
                   bun-version: latest
+            
+            - name: Install Zig
+              uses: mlugg/setup-zig@v1
+              with:
+                  version: 0.13.0
+            
+            - name: Setup cargo-binstall
+              uses: cargo-bins/cargo-binstall@main
+            
+            - name: Install cargo-zigbuild
+              run: cargo binstall cargo-zigbuild
 
             - name: Setup rust cache
               uses: actions/cache@v4
@@ -69,7 +81,7 @@ jobs:
 
             - name: Build binary (arm64)
               run: |
-                  cargo build --release --target=aarch64-unknown-linux-musl
+                  cargo zigbuild --release --target=aarch64-unknown-linux-musl
 
             - name: Copy binaries
               run: |
