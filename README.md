@@ -16,10 +16,10 @@ To mount the app state as a volume, you need to mount the `/data` directory as a
 
 Differences between this and the version used for the early premiere:
 
-- More stabler
-- More faster
-- Better WebSocket handling
-- Removal of socket.io
-- Fixed UI
-- Ability to view others' cards
-- #RewriteItInRust
+-   More stabler
+-   More faster
+-   Better WebSocket handling
+-   Removal of socket.io
+-   Fixed UI
+-   Ability to view others' cards
+-   #RewriteItInRust

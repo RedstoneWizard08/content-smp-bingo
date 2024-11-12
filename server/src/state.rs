@@ -18,10 +18,7 @@ impl AppState {
 
         if file_path.exists() {
             match pot::from_reader(Cursor::new(fs::read(&file_path)?)) {
-                Ok(it) => Ok(AppState {
-                    file_path,
-                    ..it
-                }),
+                Ok(it) => Ok(AppState { file_path, ..it }),
                 Err(err) => {
                     error!("Could not deserialize data, using default (empty) data!");
                     error!("Error: {}", err);
