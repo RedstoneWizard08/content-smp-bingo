@@ -118,8 +118,20 @@
         };
     };
 
-    const allScores = $derived(unique(Object.values($scores).map((v) => v[1])));
-    const scoreCounts = $derived(counts(Object.values($scores).map((v) => v[1])));
+    const allScores = $derived(
+        unique(
+            Object.values($scores)
+                .map((v) => v[1])
+                .sort(),
+        ),
+    );
+    const scoreCounts = $derived(
+        counts(
+            Object.values($scores)
+                .map((v) => v[1])
+                .sort(),
+        ),
+    );
 </script>
 
 <svelte:head>
@@ -296,8 +308,9 @@
         </div>
 
         {#each Object.entries($scores || {})
-            .sort(([_user, [data1, _score]], [_user2, [data2, _score2]]) => data1.filter(Boolean).length - data2.filter(Boolean).length)
-            .sort(([_user, [_data, score]], [_user2, [_data2, score2]]) => score - score2)
+            .sort( ([user1, [_data1, _score1]], [user2, [_data2, _score2]]) => (user1 < user2 ? -1 : user1 > user2 ? 1 : 0), )
+            .sort(([_user1, [data1, _score1]], [_user2, [data2, _score2]]) => data1.filter(Boolean).length - data2.filter(Boolean).length)
+            .sort(([_user1, [_data1, score1]], [_user2, [_data2, score2]]) => score1 - score2)
             .reverse() as [user2, [_data, score]], i}
             <div
                 class="flex w-full flex-row items-center justify-between rounded-md bg-slate-700 p-4 font-ubuntu"
@@ -307,7 +320,7 @@
                         {#if scoreCounts[score] > 1}
                             (Tie)
                         {/if}
-                        #{(allScores.length - allScores.indexOf(score))}</span
+                        #{allScores.length - allScores.indexOf(score)}</span
                     >
                     {clampString(user2, 20)}
                     {#if i == 0 && score > 0}
