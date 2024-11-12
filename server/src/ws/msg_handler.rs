@@ -78,7 +78,7 @@ async fn handle_message_inner(
                                 .await?;
 
                             send_all_data(&state_lock)?;
-                            state_lock.save(None)?;
+                            state_lock.save()?;
                         }
                     }
 
@@ -117,7 +117,7 @@ async fn handle_message_inner(
                                     .await?;
 
                                 send_all_data(&state_lock)?;
-                                state_lock.save(None)?;
+                                state_lock.save()?;
                             } else {
                                 tx_lock
                                     .send(
@@ -167,7 +167,7 @@ async fn handle_message_inner(
                                 *user_lock = Some(new_user);
 
                                 send_all_data(&state_lock)?;
-                                state_lock.save(None)?;
+                                state_lock.save()?;
                             }
                         }
                     }
@@ -195,7 +195,7 @@ async fn handle_message_inner(
                             }
 
                             send_all_data(&state_lock)?;
-                            state_lock.save(None)?;
+                            state_lock.save()?;
 
                             *user_lock = Some(username.clone());
 

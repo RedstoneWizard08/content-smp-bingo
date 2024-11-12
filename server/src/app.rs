@@ -1,4 +1,6 @@
-use crate::{cli::Cli, glue::make_glue, routes::create_router, state::AppState};
+use crate::{
+    cli::Cli, glue::make_glue, legacy::LegacyState, routes::create_router, state::AppState,
+};
 use anyhow::Result;
 use axum::serve;
 use jsglue::{abort::register_exit_handler, util::is_debug};
@@ -12,7 +14,10 @@ pub async fn start_app(cli: Cli) -> Result<()> {
 
     info!("Creating state...");
 
-    let state = AppState::read(None)?;
+    let state = match cli.from_legacy {
+        Some(old_path) => LegacyState::read_to_state(old_path, cli.path)?,
+        None => AppState::read(Some(cli.path))?,
+    };
 
     info!("Creating glue...");
 

@@ -307,7 +307,7 @@
                         {#if scoreCounts[score] > 1}
                             (Tie)
                         {/if}
-                        #{allScores.indexOf(score) + 1}</span
+                        #{(allScores.length - allScores.indexOf(score))}</span
                     >
                     {clampString(user2, 20)}
                     {#if i == 0 && score > 0}
