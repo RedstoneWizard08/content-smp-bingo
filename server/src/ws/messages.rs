@@ -1,16 +1,16 @@
 use crate::board::FullBingoBoard;
-use anyhow::Result;
 use axum::extract::ws::Message;
+use eyre::Result;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "type", content = "data")]
 pub enum ParsedMessage {
-    Login(String),
-    ChangeUsername(String),
     Toggle(usize),
     GetCards,
+    Reset,
+    Login,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -20,10 +20,11 @@ pub enum SentMessage {
     Board(FullBingoBoard),
     Handshake(String),
     Error(String),
+    LogInRequired,
 }
 
 impl SentMessage {
     pub fn msg(&self) -> Result<Message> {
-        Ok(Message::Text(serde_json::to_string(self)?))
+        Ok(Message::Text(serde_json::to_string(self)?.into()))
     }
 }

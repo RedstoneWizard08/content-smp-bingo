@@ -1,0 +1,17 @@
+{
+    "$schema": "./node_modules/oxfmt/configuration_schema.json",
+    "useTabs": false,
+    "singleQuote": false,
+    "trailingComma": "all",
+    "printWidth": 100,
+    "tabWidth": 4,
+    "sortPackageJson": false,
+    "sortTailwindcss": {},
+    "svelte": {},
+    "associations": [
+        {
+            "files": ["*.svelte"],
+            "language": "svelte"
+        }
+    ]
+}

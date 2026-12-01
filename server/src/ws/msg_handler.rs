@@ -1,9 +1,6 @@
 use super::{
     data::send_all_data,
-    errors::{
-        CHANGE_NAME_EXISTING_ERROR, CHANGE_NAME_LOGGED_OUT_ERROR, GET_CARDS_LOGGED_OUT_ERROR,
-        LOGIN_ALREADY_LOGGED_IN_ERROR, TOGGLE_LOGGED_OUT_ERROR, TOGGLE_OUT_OF_RANGE_ERROR,
-    },
+    errors::TOGGLE_OUT_OF_RANGE_ERROR,
     messages::{ParsedMessage, SentMessage},
 };
 use crate::{
@@ -12,8 +9,8 @@ use crate::{
     state::AppState,
     util::Stringify,
 };
-use anyhow::Result;
 use axum::extract::ws::{Message, WebSocket};
+use eyre::Result;
 use futures::{stream::SplitSink, SinkExt};
 use parking_lot::RwLock;
 use std::{net::SocketAddr, ops::ControlFlow, sync::Arc};
@@ -23,11 +20,11 @@ use uuid::Uuid;
 pub async fn handle_message(
     msg: Message,
     who: SocketAddr,
+    user: Uuid,
     tx: &Arc<Mutex<SplitSink<WebSocket, Message>>>,
     state: &Arc<RwLock<AppState>>,
-    user: &Arc<Mutex<Option<String>>>,
 ) -> Result<ControlFlow<(), ()>, String> {
-    handle_message_inner(msg, who, tx, state, user)
+    handle_message_inner(msg, who, user, tx, state)
         .await
         .stringify()
 }
@@ -35,34 +32,21 @@ pub async fn handle_message(
 async fn handle_message_inner(
     msg: Message,
     _who: SocketAddr,
+    user: Uuid,
     tx: &Arc<Mutex<SplitSink<WebSocket, Message>>>,
     state: &Arc<RwLock<AppState>>,
-    user: &Arc<Mutex<Option<String>>>,
 ) -> Result<ControlFlow<(), ()>> {
     match msg {
         Message::Text(txt) => match serde_json::from_str::<ParsedMessage>(&txt) {
             Ok(it) => {
                 let mut tx_lock = tx.lock().await;
                 let mut state_lock = state.write();
-                let mut user_lock = user.lock().await;
 
                 match it {
                     ParsedMessage::GetCards => {
-                        if user_lock.is_none() {
-                            tx_lock
-                                .send(SentMessage::Error(GET_CARDS_LOGGED_OUT_ERROR.into()).msg()?)
-                                .await?;
-                        } else {
-                            let user = user_lock.clone().unwrap();
+                        // We want to clone these so we re-insert them at the end if they're missing.
 
-                            // We want to clone these so we re-insert them at the end if they're missing.
-
-                            let uuid = state_lock
-                                .users
-                                .get(&user)
-                                .cloned()
-                                .unwrap_or(Uuid::new_v4());
-
+                        if let Some(uuid) = state_lock.users.get(&user).cloned() {
                             let board = state_lock
                                 .boards
                                 .get(&uuid)
@@ -70,7 +54,7 @@ async fn handle_message_inner(
                                 .map(|v| Ok(v))
                                 .unwrap_or_else(|| BingoBoard::randomized(AVAIL_CARDS.clone()))?;
 
-                            state_lock.users.insert(user, uuid);
+                            state_lock.users.insert(user, uuid.clone());
                             state_lock.boards.insert(uuid, board.clone());
 
                             tx_lock
@@ -79,25 +63,27 @@ async fn handle_message_inner(
 
                             send_all_data(&state_lock)?;
                             state_lock.save()?;
+                        } else {
+                            tx_lock.send(SentMessage::LogInRequired.msg()?).await?;
+                        }
+                    }
+
+                    ParsedMessage::Login => {
+                        // We want to clone these so we re-insert them at the end if they're missing.
+
+                        if let Some(uuid) = state_lock.users.get(&user).cloned() {
+                            let name = state_lock.user_names.get(&uuid).cloned().unwrap();
+
+                            tx_lock.send(SentMessage::Handshake(name).msg()?).await?;
+                        } else {
+                            tx_lock.send(SentMessage::LogInRequired.msg()?).await?;
                         }
                     }
 
                     ParsedMessage::Toggle(id) => {
-                        if user_lock.is_none() {
-                            tx_lock
-                                .send(SentMessage::Error(TOGGLE_LOGGED_OUT_ERROR.into()).msg()?)
-                                .await?;
-                        } else {
-                            let user = user_lock.clone().unwrap();
+                        // We want to clone these so we re-insert them at the end if they're missing.
 
-                            // We want to clone these so we re-insert them at the end if they're missing.
-
-                            let uuid = state_lock
-                                .users
-                                .get(&user)
-                                .cloned()
-                                .unwrap_or(Uuid::new_v4());
-
+                        if let Some(uuid) = state_lock.users.get(&user).cloned() {
                             let mut board = state_lock
                                 .boards
                                 .get(&uuid)
@@ -109,7 +95,7 @@ async fn handle_message_inner(
                                 // We don't have to check out of bounds, since they're both bounded arrays.
                                 board.states[id] = !board.states[id];
 
-                                state_lock.users.insert(user, uuid);
+                                state_lock.users.insert(user, uuid.clone());
                                 state_lock.boards.insert(uuid, board.clone());
 
                                 tx_lock
@@ -126,82 +112,28 @@ async fn handle_message_inner(
                                     )
                                     .await?;
                             }
+                        } else {
+                            tx_lock.send(SentMessage::LogInRequired.msg()?).await?;
                         }
                     }
 
-                    ParsedMessage::ChangeUsername(new_user) => {
-                        if user_lock.is_none() {
+                    ParsedMessage::Reset => {
+                        if let Some(uuid) = state_lock.users.get(&user).cloned() {
+                            // We want to clone these so we re-insert them at the end if they're missing.
+
+                            let board = BingoBoard::randomized(AVAIL_CARDS.clone())?;
+
+                            state_lock.users.insert(user, uuid.clone());
+                            state_lock.boards.insert(uuid, board.clone());
+
                             tx_lock
-                                .send(
-                                    SentMessage::Error(CHANGE_NAME_LOGGED_OUT_ERROR.into())
-                                        .msg()?,
-                                )
+                                .send(SentMessage::Board(board.into()).msg()?)
                                 .await?;
-                        } else {
-                            if state_lock.users.contains_key(&new_user) {
-                                tx_lock
-                                    .send(
-                                        SentMessage::Error(CHANGE_NAME_EXISTING_ERROR.into())
-                                            .msg()?,
-                                    )
-                                    .await?;
-                            } else {
-                                let prev_user = user_lock.clone().unwrap();
-
-                                let uuid = state_lock
-                                    .users
-                                    .remove(&prev_user)
-                                    .unwrap_or(Uuid::new_v4());
-
-                                let board = state_lock
-                                    .boards
-                                    .remove(&uuid)
-                                    .map(|v| Ok(v))
-                                    .unwrap_or_else(|| {
-                                        BingoBoard::randomized(AVAIL_CARDS.clone())
-                                    })?;
-
-                                state_lock.users.insert(prev_user, uuid);
-                                state_lock.boards.insert(uuid, board);
-
-                                *user_lock = Some(new_user);
-
-                                send_all_data(&state_lock)?;
-                                state_lock.save()?;
-                            }
-                        }
-                    }
-
-                    ParsedMessage::Login(username) => {
-                        if user_lock.is_some() {
-                            tx_lock
-                                .send(
-                                    SentMessage::Error(LOGIN_ALREADY_LOGGED_IN_ERROR.into())
-                                        .msg()?,
-                                )
-                                .await?;
-                        } else {
-                            if !state_lock.users.contains_key(&username) {
-                                state_lock.users.insert(username.clone(), Uuid::new_v4());
-                            }
-
-                            let uuid = state_lock.users.get(&username).unwrap().clone();
-
-                            if !state_lock.boards.contains_key(&uuid) {
-                                state_lock.boards.insert(
-                                    uuid.clone(),
-                                    BingoBoard::randomized(AVAIL_CARDS.clone())?,
-                                );
-                            }
 
                             send_all_data(&state_lock)?;
                             state_lock.save()?;
-
-                            *user_lock = Some(username.clone());
-
-                            tx_lock
-                                .send(SentMessage::Handshake(username).msg()?)
-                                .await?;
+                        } else {
+                            tx_lock.send(SentMessage::LogInRequired.msg()?).await?;
                         }
                     }
                 }

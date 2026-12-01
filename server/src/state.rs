@@ -1,5 +1,5 @@
 use crate::board::BingoBoard;
-use anyhow::Result;
+use eyre::Result;
 use serde::{Deserialize, Serialize};
 use std::{collections::HashMap, env::current_dir, fs, io::Cursor, path::PathBuf};
 use uuid::Uuid;
@@ -8,8 +8,9 @@ use uuid::Uuid;
 pub struct AppState {
     #[serde(skip)]
     pub file_path: PathBuf,
-    pub users: HashMap<String, Uuid>,
-    pub boards: HashMap<Uuid, BingoBoard>,
+    pub users: HashMap<Uuid, String>,
+    pub user_names: HashMap<String, String>, // map user ids to usernames
+    pub boards: HashMap<String, BingoBoard>,
 }
 
 impl AppState {

@@ -2,9 +2,9 @@ use crate::{
     cards::{CardData, CardRef},
     util::Indices,
 };
-use anyhow::{anyhow, Result};
+use eyre::{anyhow, Result};
 use itertools::Itertools;
-use rand::{seq::SliceRandom, thread_rng};
+use rand::{rng, seq::IndexedRandom};
 use serde::{Deserialize, Serialize};
 
 pub const BINGO_SIZE: usize = 5 * 5;
@@ -25,21 +25,22 @@ impl BingoBoard {
     pub fn randomized(data: impl Into<Vec<CardData>>) -> Result<Self> {
         let data: Vec<CardData> = data.into();
 
+        let mut cards = data.indices()[..data.len() - 1]
+            .sample(&mut rng(), BINGO_SIZE)
+            .copied()
+            .map_into()
+            .collect_vec();
+
+        cards.insert(BINGO_SIZE / 2, data.last().unwrap().clone().into());
+
         Ok(Self {
-            cards: data
-                .indices()
-                .choose_multiple(&mut thread_rng(), BINGO_SIZE)
-                .copied()
-                .map_into()
-                .collect_vec()
-                .try_into()
-                .map_err(|it: Vec<_>| {
-                    anyhow!(
-                        "Could not collect {} cards into a slice of length {}!",
-                        it.len(),
-                        BINGO_SIZE
-                    )
-                })?,
+            cards: cards.try_into().map_err(|it: Vec<_>| {
+                anyhow!(
+                    "Could not collect {} cards into a slice of length {}!",
+                    it.len(),
+                    BINGO_SIZE
+                )
+            })?,
 
             states: [false; BINGO_SIZE],
         })

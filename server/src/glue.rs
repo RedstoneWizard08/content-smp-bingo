@@ -1,4 +1,4 @@
-use anyhow::Result;
+use eyre::Result;
 use jsglue::{config::GlueConfig, framework::Framework, glue::Glue};
 
 #[cfg(debug_assertions)]

@@ -21,9 +21,10 @@ export const potentialDiags = [
 
 export const getPoints = (data: boolean[]) => {
     return (
-        potentialRows.filter((needs) => needs.every((v) => data[v])).length +
-        potentialCols.filter((needs) => needs.every((v) => data[v])).length +
-        potentialDiags.filter((needs) => needs.every((v) => data[v])).length +
+        potentialRows.filter((needs) => needs.every((v) => data[v] || v == 12)).length +
+        potentialCols.filter((needs) => needs.every((v) => data[v] || v == 12)).length +
+        potentialDiags.filter((needs) => needs.every((v) => data[v] || v == 12)).length +
+        (data.every((it, idx) => it || idx == 12) ? 1 : 0) +
         (checkAmogus(data) ? 1 : 0)
     );
 };

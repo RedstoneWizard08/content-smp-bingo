@@ -28,29 +28,22 @@ RUN apk update && \
     apk add --no-cache gcc musl-dev openssl openssl-dev alpine-sdk wget git openssl-libs-static && \
     apk --no-cache --force-overwrite --allow-untrusted add glibc.apk glibc-bin.apk glibc-dev.apk && \
     rm -f glibc.apk glibc-bin.apk glibc-dev.apk && \
-    mkdir -p /usr/src/app /usr/src/app/server /usr/src/app/server/src && \
-    echo "fn main() {}" > /usr/src/app/server/src/main.rs
+    mkdir -p /usr/src/app
 
 RUN rustup default nightly
 COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
 COPY --from=node /usr/local/bin/node /usr/local/bin/node
 WORKDIR /usr/src/app
-COPY Cargo.toml /usr/src/app/
-COPY Cargo.lock /usr/src/app/
-COPY server/Cargo.toml /usr/src/app/server/
-
-RUN cargo build --release
-
 COPY . /usr/src/app/
 
 RUN bun install && \
     bun svelte-kit sync && \
     bun run build && \
-    cargo build --release
+    cargo build --release --target=x86_64-unknown-linux-musl
 
-FROM scratch
+FROM alpine
 
-COPY --from=builder /usr/src/app/target/release/content-smp-bingo /app
+COPY --from=builder /usr/src/app/target/x86_64-unknown-linux-musl/release/rfts-bingo /app
 
 EXPOSE 4000
 VOLUME [ "/data" ]

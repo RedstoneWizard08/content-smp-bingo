@@ -37,12 +37,6 @@ export interface AllData {
 
 export interface Login {
     type: "Login";
-    data: string;
-}
-
-export interface ChangeUsername {
-    type: "ChangeUsername";
-    data: string;
 }
 
 export interface Toggle {
@@ -54,5 +48,13 @@ export interface GetCards {
     type: "GetCards";
 }
 
-export type Message = Handshake | Error | Board | AllData;
-export type SentMessage = Login | ChangeUsername | Toggle | GetCards;
+export interface LogInRequired {
+    type: "LogInRequired";
+}
+
+export interface Reset {
+    type: "Reset";
+}
+
+export type Message = Handshake | Error | Board | AllData | LogInRequired;
+export type SentMessage = Login | Toggle | GetCards | Reset;

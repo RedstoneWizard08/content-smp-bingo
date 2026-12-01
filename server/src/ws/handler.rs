@@ -7,13 +7,17 @@ use futures::{SinkExt, StreamExt};
 use parking_lot::RwLock;
 use std::{net::SocketAddr, sync::Arc};
 use tokio::sync::Mutex;
+use uuid::Uuid;
 
-pub async fn handle_socket(socket: WebSocket, who: SocketAddr, lock: Arc<RwLock<AppState>>) {
+pub async fn handle_socket(
+    socket: WebSocket,
+    who: SocketAddr,
+    user: Uuid,
+    lock: Arc<RwLock<AppState>>,
+) {
     let (tx, mut rx) = socket.split();
     let tx_arc = Arc::new(Mutex::new(tx));
     let tx_arc_send = tx_arc.clone();
-    let user = Arc::new(Mutex::new(None));
-    let local_lock = Arc::clone(&lock);
 
     let mut send_global_task: tokio::task::JoinHandle<()> = tokio::spawn(async move {
         while let Ok(msg) = GLOBAL_CHANNEL.1.recv() {
@@ -27,7 +31,7 @@ pub async fn handle_socket(socket: WebSocket, who: SocketAddr, lock: Arc<RwLock<
 
     let mut recv_task = tokio::spawn(async move {
         while let Some(Ok(msg)) = rx.next().await {
-            match handle_message(msg, who, &tx_arc_recv, &lock, &user).await {
+            match handle_message(msg, who, user, &tx_arc_recv, &lock).await {
                 Ok(it) => {
                     if it.is_break() {
                         break;
@@ -45,17 +49,15 @@ pub async fn handle_socket(socket: WebSocket, who: SocketAddr, lock: Arc<RwLock<
     });
 
     tokio::select! {
-        _ = (&mut send_global_task) => unsafe {
+        _ = (&mut send_global_task) => {
             info!("Socket from {who} disconnected, aborting other tasks.");
 
-            local_lock.force_unlock_write();
             recv_task.abort();
         },
 
-        _ = (&mut recv_task) => unsafe {
+        _ = (&mut recv_task) => {
             info!("Socket from {who} disconnected, aborting other tasks.");
 
-            local_lock.force_unlock_write();
             send_global_task.abort();
         },
     }

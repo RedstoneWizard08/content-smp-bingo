@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { clampString, counts, unique } from "$lib";
+    import { clampString, counts, unique } from "#lib";
     import {
         boards,
         errorStore,
@@ -8,19 +8,15 @@
         user,
         sendSocketData,
         board,
-    } from "$lib/socket";
+    } from "#lib/socket";
     import { fly } from "svelte/transition";
     import Card from "../components/Card.svelte";
     import CardDisplay from "../components/CardDisplay.svelte";
     import Icon from "@iconify/svelte";
     import { onMount } from "svelte";
-    import type { CardData } from "$lib/types";
+    import type { CardData } from "#lib/types";
+    import { getPoints } from "#lib/cards.ts";
 
-    let changing = $state(false);
-    let submitted = $state(false);
-    let username = $state("");
-    let error = $state(false);
-    let points = $state(0);
     let loading = $state(true);
 
     let viewing = $state<string | undefined>();
@@ -46,70 +42,25 @@
     const onSocketOpen = () => {
         if (!$socketOpen) return;
 
-        const fromStorage = localStorage.getItem("username");
-
-        if (fromStorage) {
-            if (fromStorage != "") {
-                submitted = true;
-                sendSocketData({ type: "Login", data: fromStorage });
-                username = fromStorage;
-                $user = fromStorage;
-            } else {
-                error = true;
-            }
-        }
-
+        sendSocketData({ type: "Login" });
         loading = false;
     };
+
+    $effect(() => {
+        if ($socketOpen) onSocketOpen();
+    });
 
     onMount(() => {
         if ($socketOpen) onSocketOpen();
         else socketOpen.subscribe(onSocketOpen);
     });
 
-    const handleContinue = () => {
-        if (username == "") {
-            error = true;
-            return;
-        }
-
-        error = false;
-        submitted = true;
-        localStorage.setItem("username", username);
-
-        if (changing) {
-            sendSocketData({ type: "ChangeUsername", data: username });
-        } else {
-            sendSocketData({ type: "Login", data: username });
-        }
-    };
-
     const handleLogout = () => {
-        localStorage.removeItem("username"), location.reload();
+        location.replace("/auth/logout");
     };
 
     const handleReset = () => {
-        if (!$board) return;
-
-        for (let i = 0; i < $board.cards.length; i++) {
-            const card = $board.cards[i];
-            const state = $board.states[i];
-
-            if (state) {
-                sendSocketData({ type: "Toggle", data: card.id });
-            }
-        }
-    };
-
-    const handleChanging = () => {
-        changing = true;
-        submitted = false;
-        username = $user;
-    };
-
-    const handleCancel = () => {
-        changing = false;
-        submitted = true;
+        sendSocketData({ type: "Reset" });
     };
 
     const viewBoard = (user: string) => {
@@ -135,56 +86,16 @@
 </script>
 
 <svelte:head>
-    <title>Content SMP Bingo</title>
+    <title>Reach for the Stars Bingo</title>
 </svelte:head>
 
 {#if loading || !$socketOpen}
     <div
         in:fly={{ y: 20 }}
         out:fly={{ y: 20 }}
-        class="fixed left-0 top-0 z-20 flex h-full w-full flex-col items-center justify-center bg-slate-900 bg-opacity-50"
+        class="bg-opacity-50 fixed top-0 left-0 z-20 flex h-full w-full flex-col items-center justify-center bg-slate-900"
     >
         <Icon icon="tdesign:load" class="animate-spin" width="5%" />
-    </div>
-{/if}
-
-{#if !submitted || error}
-    <div
-        in:fly={{ y: 20 }}
-        out:fly={{ y: 20 }}
-        class="fixed left-0 top-0 z-10 flex h-full w-full flex-col items-center justify-center bg-slate-900 bg-opacity-50"
-    >
-        <div
-            class="flex h-3/4 w-3/4 flex-col items-center justify-center rounded-lg bg-slate-700 md:h-1/2 md:w-1/2"
-        >
-            <p class="mb-4 font-ubuntu text-xl">Enter your username</p>
-            <input
-                type="text"
-                bind:value={username}
-                placeholder="Username"
-                class="form-input rounded-md bg-slate-800 font-ubuntu"
-            />
-
-            {#if error}
-                <p class="text-red-500">Your username cannot be blank!</p>
-            {/if}
-            <div class="actions flex flex-row items-center justify-center">
-                <button
-                    onclick={handleContinue}
-                    type="button"
-                    class="mt-4 rounded-lg bg-slate-800 p-2 px-4 font-ubuntu transition-all hover:bg-slate-900"
-                    >Continue</button
-                >
-                {#if changing}
-                    <button
-                        onclick={handleCancel}
-                        type="button"
-                        class="ml-4 mt-4 rounded-lg bg-red-800 p-2 px-4 font-ubuntu transition-all hover:bg-red-700"
-                        >Cancel</button
-                    >
-                {/if}
-            </div>
-        </div>
     </div>
 {/if}
 
@@ -192,15 +103,15 @@
     <div
         in:fly={{ y: 20 }}
         out:fly={{ y: 20 }}
-        class="fixed left-0 top-0 z-10 flex h-full w-full flex-col items-center justify-center bg-slate-900 bg-opacity-50"
+        class="bg-opacity-50 fixed top-0 left-0 z-10 flex h-full w-full flex-col items-center justify-center bg-slate-900"
     >
         <div
             class="flex h-3/4 w-3/4 flex-col items-center justify-start overflow-scroll rounded-lg bg-slate-800 p-4 md:w-[60%]"
         >
             <div class="my-4 flex w-full flex-row items-center justify-between">
-                <p class="px-2 font-ubuntu text-xl">{viewing}'s bingo card</p>
+                <p class="font-ubuntu px-2 text-xl">{viewing}'s bingo card</p>
                 <button
-                    class="flex flex-row items-center justify-center rounded-md p-2 hover:bg-slate-900 hover:bg-opacity-60"
+                    class="hover:bg-opacity-60 flex flex-row items-center justify-center rounded-md p-2 hover:bg-slate-900"
                     onclick={() => (viewing = undefined)}><Icon icon="ic:round-close" /></button
                 >
             </div>
@@ -216,14 +127,14 @@
 
 {#if $errorStore}
     <div
-        class="fixed m-4 flex flex-row items-center justify-between rounded-md bg-red-700 p-4 font-ubuntu"
+        class="font-ubuntu fixed m-4 flex flex-row items-center justify-between rounded-md bg-red-700 p-4"
         in:fly={{ y: 20 }}
         out:fly={{ y: 20 }}
     >
         <p>Error: {$errorStore}</p>
         <button
             type="button"
-            class="ml-4 flex flex-row items-center justify-center rounded-md stroke-white p-1 transition-all hover:bg-slate-600 hover:bg-opacity-25"
+            class="hover:bg-opacity-25 ml-4 flex flex-row items-center justify-center rounded-md stroke-white p-1 transition-all hover:bg-slate-600"
             aria-label="Close error toast"
             onclick={() => ($errorStore = undefined)}
             ><svg
@@ -247,44 +158,37 @@
 {/if}
 
 <div
-    class="fixed bottom-0 z-20 flex w-full flex-col items-center justify-between bg-stone-800 p-2 font-ubuntu text-sm md:flex-row"
+    class="font-ubuntu fixed bottom-0 z-20 flex w-full flex-col items-center justify-between bg-stone-800 p-2 text-sm md:flex-row"
 >
-    <p>Website made with love by RedstoneWizard08</p>
+    <p></p>
     <p>
-        Cards contributed by <a href="https://ko-fi.com/doctor4t" class="text-blue-400 underline"
-            >Big Rats</a
-        >
+        Cards created by <span class="text-cyan-400">The Marquise's March</span>
     </p>
 </div>
 
 <div class="flex h-full w-full flex-col lg:grid lg:grid-cols-[75%_25%]">
     <div class="jutsify-center flex flex-col items-center md:pb-14">
-        <div class="mb-4 mt-8 flex flex-col items-center justify-center font-ubuntu">
-            <p class="text-3xl">Content SMP Bingo</p>
+        <div class="font-ubuntu mt-8 mb-4 flex flex-col items-center justify-center">
+            <p class="text-3xl">Reach for the Stars Bingo</p>
 
             <p class="text-xl">
                 Username: <span class="text-amber-400"
                     >{$user ? clampString($user, 30) : "unset"}</span
                 >
-                | Points: <span class="text-green-300">{points}</span>
+                | Points:
+                <span class="text-green-300">{$board ? getPoints($board.states) : 0}</span>
             </p>
 
             <div class="mt-4 flex flex-row items-center justify-center space-x-4">
                 <button
                     type="button"
-                    class="rounded-md bg-yellow-800 px-4 py-2 transition-all hover:bg-yellow-600"
-                    onclick={handleChanging}>Change username</button
-                >
-
-                <button
-                    type="button"
-                    class="rounded-md bg-cyan-800 px-4 py-2 transition-all hover:bg-cyan-600"
+                    class="rounded-md bg-cyan-800 px-4 py-2 transition-all hover:bg-cyan-600 cursor-pointer"
                     onclick={handleLogout}>Sign out</button
                 >
 
                 <button
                     type="button"
-                    class="rounded-md bg-red-800 px-4 py-2 transition-all hover:bg-red-600"
+                    class="rounded-md bg-red-800 px-4 py-2 transition-all hover:bg-red-600 cursor-pointer"
                     onclick={handleReset}>Reset</button
                 >
             </div>
@@ -300,7 +204,7 @@
     <div
         class="mt-8 flex h-full flex-col items-center justify-start space-y-2 bg-stone-800 p-4 py-8 pb-20 md:overflow-y-scroll lg:fixed lg:left-3/4 lg:mt-0 lg:w-1/4"
     >
-        <p class="mb-4 font-ubuntu text-xl">Leaderboard</p>
+        <p class="font-ubuntu mb-4 text-xl">Leaderboard</p>
 
         <div class="flex w-full flex-row items-center justify-between text-gray-300">
             <p>Username</p>
@@ -308,12 +212,16 @@
         </div>
 
         {#each Object.entries($scores || {})
-            .sort( ([user1, [_data1, _score1]], [user2, [_data2, _score2]]) => (user1 < user2 ? -1 : user1 > user2 ? 1 : 0), )
+            // eslint-disable-next-line @typescript-eslint/no-unused-vars
+            .sort( ([user1, [_data1, _score1]], [user2, [_data2, _score2]]) => (user1 < user2 ? -1 : user1 > user2 ? 1 : 0) )
+            // eslint-disable-next-line @typescript-eslint/no-unused-vars
             .sort(([_user1, [data1, _score1]], [_user2, [data2, _score2]]) => data1.filter(Boolean).length - data2.filter(Boolean).length)
+            // eslint-disable-next-line @typescript-eslint/no-unused-vars
             .sort(([_user1, [_data1, score1]], [_user2, [_data2, score2]]) => score1 - score2)
+            // eslint-disable-next-line @typescript-eslint/no-unused-vars
             .reverse() as [user2, [_data, score]], i}
             <div
-                class="flex w-full flex-row items-center justify-between rounded-md bg-slate-700 p-4 font-ubuntu"
+                class="font-ubuntu flex w-full flex-row items-center justify-between rounded-md bg-slate-700 p-4"
             >
                 <p class="flex flex-row items-center justify-start text-amber-500">
                     <span class="mr-2 text-amber-300">
@@ -350,7 +258,7 @@
                 </p>
                 <div class="flex flex-row items-center justify-end">
                     <button
-                        class="flex cursor-pointer flex-row items-center justify-center rounded-md p-2 hover:bg-slate-900 hover:bg-opacity-30"
+                        class="hover:bg-opacity-30 flex cursor-pointer flex-row items-center justify-center rounded-md p-2 hover:bg-slate-900"
                         onclick={viewBoard(user2)}><Icon icon="mdi:eye" /></button
                     >
                     <p class="ml-4 text-xl text-green-300">{score}</p>

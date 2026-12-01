@@ -1,6 +1,8 @@
 import { getPoints } from "./cards";
 import { get, writable } from "svelte/store";
 import type { BingoBoard, CardData, Message, SentMessage } from "./types";
+import type { ReadonlyURL } from "$app/state";
+import type { ResolvedPathname } from "$app/types";
 
 export const socket = writable<WebSocket | undefined>();
 export const socketOpen = writable<boolean>(false);
@@ -33,15 +35,19 @@ export const updateBoardsAndScores = (data: Record<string, BingoBoard>) => {
     boards.set(cardObj);
 };
 
-export const initClient = (pageUrl: URL) => {
+export const initClient = (
+    pageUrl: ReadonlyURL & { readonly pathname: ResolvedPathname | (string & {}) },
+) => {
     const proto = pageUrl.protocol.startsWith("https") ? "wss" : "ws";
 
     const port =
-        pageUrl.protocol.startsWith("https") && pageUrl.port == "80"
-            ? 443
+        pageUrl.port != ""
+            ? pageUrl.port
             : pageUrl.protocol.startsWith("https")
               ? 443
-              : 80;
+              : pageUrl.protocol.startsWith("https")
+                ? 443
+                : 80;
 
     const url = `${proto}://${pageUrl.hostname}:${port}/api/v1/ws`;
 
@@ -79,11 +85,19 @@ export const initClient = (pageUrl: URL) => {
                 console.log("[Bingo Socket] Got all data!");
                 updateBoardsAndScores(data.data);
                 break;
+            case "LogInRequired":
+                console.log("[Bingo Socket] Redirecting to login!");
+                location.replace("/auth/login");
+                break;
         }
     });
 
     it.addEventListener("close", (ev) => {
         console.log(`[Bingo Socket] Socket closed: ${ev.reason}`);
         socketOpen.set(false);
+    });
+
+    it.addEventListener("error", () => {
+        location.replace("/auth/login");
     });
 };

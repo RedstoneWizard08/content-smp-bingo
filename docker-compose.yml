@@ -1,7 +1,9 @@
 services:
-  app:
-    image: redstonewizard/content-smp-bingo:latest
-    ports:
-      - 4000:4000
-    volumes:
-      - ./app-data:/data
+    app:
+        container_name: rfts-bingo
+        image: redstonewizard/rfts-bingo:latest
+        restart: unless-stopped
+        ports:
+            - 4890:4000
+        volumes:
+            - ./app-data:/data

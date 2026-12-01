@@ -1,12 +1,12 @@
 <script lang="ts">
     import "../app.pcss";
-    import { initClient } from "$lib/socket";
-    import { page } from "$app/stores";
+    import { initClient } from "#lib/socket";
     import { onMount } from "svelte";
+    import { page } from "$app/state";
     const { children } = $props();
 
     onMount(() => {
-        initClient($page.url);
+        initClient(page.url);
     });
 </script>
 

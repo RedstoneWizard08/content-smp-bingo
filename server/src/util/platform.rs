@@ -1,4 +1,4 @@
-use anyhow::{anyhow, Result};
+use eyre::{anyhow, Result};
 use std::env::consts::{ARCH, OS};
 
 pub fn detect_platform() -> Result<String> {
