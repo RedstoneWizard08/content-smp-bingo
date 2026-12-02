@@ -51,7 +51,7 @@ fn avail_cards_map() -> Vec<CardData> {
         "Lux dies of fall damage",
         "Someone runs out of oxygen",
         "Marquise flashback sequence",
-        "Carpenter Brut.",
+        "Someone breaks character to make a joke",
         "Lux tries to save RAT",
         "Unlikely alliance",
         "This video is sponsored by HOYOVERSE (or something else)",
