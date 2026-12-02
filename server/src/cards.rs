@@ -73,7 +73,7 @@ fn avail_cards_map() -> Vec<CardData> {
         "Among us character appearance",
         "New character",
         // free space
-        "Someone kills someone else",
+        "Someone gets another person killed 'accidentally'",
     ];
 
     let mut data = Vec::new();
