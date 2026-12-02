@@ -67,13 +67,13 @@ fn avail_cards_map() -> Vec<CardData> {
         "Fundy steals something",
         "Someone gets locked out of an airlock",
         "Big meeting",
-        "Pilot doing tricks with a ship",
+        "Rat mischef",
         "'This is not Content SMP, why is everyone yelling at me?!'",
         "Ship breaks down",
         "Among us character appearance",
         "New character",
         // free space
-        "Someone makes a plan to kill everyone else",
+        "Someone kills someone else",
     ];
 
     let mut data = Vec::new();
